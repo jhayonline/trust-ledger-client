@@ -9,6 +9,7 @@ import {
   memberSavingsApi,
   memberTrustScoreApi,
   memberTransactionsApi,
+  apiClient,
 } from "../api";
 import type {
   DashboardStats,
@@ -68,7 +69,7 @@ export function useGroupMembers(groupId: string) {
 export function useGroupContributions(groupId: string) {
   return useQuery<Contribution[]>({
     queryKey: ["groups", groupId, "contributions"],
-    queryFn: () => Promise.resolve([]), // Not implemented yet
+    queryFn: () => Promise.resolve([]),
     enabled: false,
   });
 }
@@ -89,7 +90,7 @@ export function useTransactions(params?: {
 export function useGroupTransactions(groupId: string) {
   return useQuery<Transaction[]>({
     queryKey: ["groups", groupId, "transactions"],
-    queryFn: () => Promise.resolve([]), // Not implemented yet
+    queryFn: () => Promise.resolve([]),
     enabled: false,
   });
 }
@@ -117,7 +118,7 @@ export function useJoinGroup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ groupId, code }: { groupId: string; code: string }) =>
-      groupsApi.join(groupId, code),
+      memberGroupsApi.join(code),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["groups"] }),
   });
 }
@@ -233,5 +234,29 @@ export function useMemberTransactionsSummary() {
     queryKey: ["member", "transactions", "summary"],
     queryFn: () => memberTransactionsApi.summary(),
     staleTime: 30_000,
+  });
+}
+
+// Fix: Add apiClient import and use it correctly
+export function useMemberContribute() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      groupId,
+      amount,
+    }: {
+      groupId: number;
+      amount: number;
+    }) => {
+      const response = await apiClient.post("/member/contribute", {
+        group_id: groupId,
+        amount: amount,
+      });
+      return response.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["member", "dashboard"] });
+      qc.invalidateQueries({ queryKey: ["member", "groups"] });
+    },
   });
 }

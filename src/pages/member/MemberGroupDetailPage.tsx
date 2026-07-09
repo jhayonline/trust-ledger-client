@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { useMemberAuth } from "../../context/MemberAuthContext";
 import { useToast } from "../../context/ToastContext";
-import { useMemberGroup } from "../../hooks/useQueries";
+import { useMemberGroup, useMemberContribute } from "../../hooks/useQueries";
 import { Skeleton } from "../../components/ui/Skeleton";
 import {
   ArrowLeft,
@@ -25,7 +25,7 @@ export default function MemberGroupDetailPage() {
   const isDark = theme === "dark";
 
   const groupId = parseInt(id || "0");
-  const { data: group, isLoading } = useMemberGroup(groupId);
+  const { data: group, isLoading, refetch } = useMemberGroup(groupId);
 
   const [contributeAmount, setContributeAmount] = useState("");
   const [showContributeModal, setShowContributeModal] = useState(false);
@@ -54,6 +54,8 @@ export default function MemberGroupDetailPage() {
     return "";
   };
 
+  const contribute = useMemberContribute();
+
   const handleContribute = async () => {
     const amount = parseFloat(contributeAmount);
     if (isNaN(amount) || amount <= 0) {
@@ -63,16 +65,18 @@ export default function MemberGroupDetailPage() {
 
     setContributing(true);
     try {
-      // TODO: Call API to initiate Moolre payment
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      addToast(
-        "success",
-        `Contribution of GHS ${amount.toFixed(2)} initiated!`,
-      );
+      const result = await contribute.mutateAsync({
+        groupId: groupId,
+        amount: amount,
+      });
+
+      addToast("success", result.message);
       setShowContributeModal(false);
       setContributeAmount("");
-    } catch (error) {
-      addToast("error", "Contribution failed. Please try again.");
+      // Refetch data
+      refetch();
+    } catch (error: any) {
+      addToast("error", error.message || "Contribution failed");
     } finally {
       setContributing(false);
     }
