@@ -13,6 +13,7 @@ interface Member {
   name: string;
   phone: string;
   trustScore: number;
+  profilePicture?: string;
 }
 
 interface MemberAuthContextValue {
@@ -52,6 +53,7 @@ export function MemberAuthProvider({ children }: { children: ReactNode }) {
       name: response.name,
       phone: response.phone,
       trustScore: response.trust_score,
+      profilePicture: response.profile_picture || undefined,
     };
 
     setMember(memberData);

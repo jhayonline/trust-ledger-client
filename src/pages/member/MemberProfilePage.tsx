@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useTheme } from "../../context/ThemeContext";
 import { useMemberAuth } from "../../context/MemberAuthContext";
 import {
@@ -24,10 +24,12 @@ export default function MemberProfilePage() {
   const { member, refreshMember } = useMemberAuth();
   const { addToast } = useToast();
   const isDark = theme === "dark";
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState(member?.name || "");
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   const { data: trustHistory, isLoading: trustLoading } =
     useTrustScoreHistory();
@@ -46,14 +48,12 @@ export default function MemberProfilePage() {
       addToast("success", result.message);
       setIsEditing(false);
 
-      // Update localStorage
       const currentMember = JSON.parse(
         localStorage.getItem("member_user") || "{}",
       );
       currentMember.name = result.name;
       localStorage.setItem("member_user", JSON.stringify(currentMember));
 
-      // Refresh the context
       refreshMember();
     } catch (error: any) {
       addToast("error", error.message || "Failed to update profile");
@@ -65,6 +65,82 @@ export default function MemberProfilePage() {
   const handleCancelEdit = () => {
     setEditedName(member?.name || "");
     setIsEditing(false);
+  };
+
+  const handleFileSelect = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      addToast("error", "Please select an image file");
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      // Compress image before upload
+      const compressedImage = await compressImage(file, 300, 300, 0.7);
+
+      const result = await memberProfileApi.updatePicture(compressedImage);
+      addToast("success", result.message);
+
+      const currentMember = JSON.parse(
+        localStorage.getItem("member_user") || "{}",
+      );
+      currentMember.profilePicture = result.profile_picture;
+      localStorage.setItem("member_user", JSON.stringify(currentMember));
+      refreshMember();
+    } catch (error: any) {
+      addToast("error", error.message || "Failed to upload profile picture");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  // Image compression helper function
+  const compressImage = (
+    file: File,
+    maxWidth: number,
+    maxHeight: number,
+    quality: number,
+  ): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = new Image();
+        img.src = event.target?.result as string;
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > maxWidth) {
+              height = (height * maxWidth) / width;
+              width = maxWidth;
+            }
+          } else {
+            if (height > maxHeight) {
+              width = (width * maxHeight) / height;
+              height = maxHeight;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx?.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = reject;
+      };
+      reader.onerror = reject;
+    });
   };
 
   if (trustLoading || summaryLoading) {
@@ -79,7 +155,6 @@ export default function MemberProfilePage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
         <h1
           className={`text-2xl font-bold tracking-tight ${isDark ? "text-white" : "text-gray-900"}`}
@@ -93,31 +168,54 @@ export default function MemberProfilePage() {
         </p>
       </div>
 
-      {/* Profile Card */}
       <div
         className={`rounded-xl p-6 ${isDark ? "bg-[#111111] border border-white/10" : "bg-white border border-gray-200 shadow-sm"}`}
       >
         <div className="flex items-start justify-between mb-6">
           <div className="flex items-center gap-4">
             {/* Profile Picture */}
-            <div className="relative">
+            <div className="relative group">
               <div
-                className={`w-20 h-20 rounded-full flex items-center justify-center text-2xl font-bold ${
+                className={`w-20 h-20 rounded-full flex items-center justify-center text-2xl font-bold overflow-hidden ${
                   isDark
                     ? "bg-white/10 text-white"
                     : "bg-gray-200 text-gray-700"
                 }`}
               >
-                {member?.name?.[0]?.toUpperCase() || "M"}
+                {member?.profilePicture ? (
+                  <img
+                    src={member.profilePicture}
+                    alt={member.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  member?.name?.[0]?.toUpperCase() || "M"
+                )}
               </div>
               <button
-                className="absolute bottom-0 right-0 p-1 rounded-full bg-white text-black hover:bg-gray-200 transition-colors"
-                title="Change profile picture (coming soon)"
+                onClick={handleFileSelect}
+                disabled={isUploading}
+                className={`absolute bottom-0 right-0 p-1.5 rounded-full transition-colors ${
+                  isDark
+                    ? "bg-[#1a1a1a] border border-white/10 hover:bg-white/10"
+                    : "bg-white border border-gray-200 hover:bg-gray-100"
+                }`}
+                title="Change profile picture"
               >
-                <Camera className="w-4 h-4" />
+                {isUploading ? (
+                  <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <Camera className="w-4 h-4" />
+                )}
               </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
             </div>
-
             <div>
               {isEditing ? (
                 <div className="flex items-center gap-2">
@@ -210,7 +308,7 @@ export default function MemberProfilePage() {
         </div>
       </div>
 
-      {/* Trust Score History */}
+      {/* Trust Score History - keep existing */}
       {trustHistory && trustHistory.history.length > 0 && (
         <div
           className={`rounded-xl overflow-hidden ${isDark ? "bg-[#111111] border border-white/10" : "bg-white border border-gray-200 shadow-sm"}`}
@@ -269,7 +367,7 @@ export default function MemberProfilePage() {
         </div>
       )}
 
-      {/* Stats Summary */}
+      {/* Stats Summary - keep existing */}
       <div className="grid grid-cols-3 gap-3">
         <div
           className={`p-4 rounded-xl text-center ${isDark ? "bg-[#111111] border border-white/10" : "bg-white border border-gray-200"}`}
@@ -315,7 +413,7 @@ export default function MemberProfilePage() {
         </div>
       </div>
 
-      {/* Financial Summary */}
+      {/* Financial Summary - keep existing */}
       {transactionSummary && (
         <div
           className={`rounded-xl p-6 ${isDark ? "bg-[#111111] border border-white/10" : "bg-white border border-gray-200 shadow-sm"}`}

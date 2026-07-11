@@ -98,6 +98,7 @@ export interface MemberAuthResponse {
   name: string;
   phone: string;
   trust_score: number;
+  profile_picture?: string;
 }
 
 export interface MemberDashboardResponse {
