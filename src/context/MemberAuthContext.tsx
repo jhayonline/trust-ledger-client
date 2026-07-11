@@ -22,6 +22,7 @@ interface MemberAuthContextValue {
   requestOtp: (phone: string) => Promise<void>;
   verifyOtp: (phone: string, otp: string) => Promise<void>;
   logout: () => void;
+  refreshMember: () => void;
 }
 
 const MemberAuthContext = createContext<MemberAuthContextValue | undefined>(
@@ -64,6 +65,14 @@ export function MemberAuthProvider({ children }: { children: ReactNode }) {
     setAuthToken(null);
   }, []);
 
+  // Fixed: refreshMember is now inside the component and can access setMember
+  const refreshMember = useCallback(() => {
+    const saved = localStorage.getItem("member_user");
+    if (saved) {
+      setMember(JSON.parse(saved));
+    }
+  }, []);
+
   return (
     <MemberAuthContext.Provider
       value={{
@@ -73,6 +82,7 @@ export function MemberAuthProvider({ children }: { children: ReactNode }) {
         requestOtp,
         verifyOtp,
         logout,
+        refreshMember,
       }}
     >
       {children}

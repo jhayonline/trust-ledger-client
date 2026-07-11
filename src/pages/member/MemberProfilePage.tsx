@@ -5,35 +5,65 @@ import {
   useTrustScoreHistory,
   useMemberTransactionsSummary,
 } from "../../hooks/useQueries";
+import { useToast } from "../../context/ToastContext";
+import { memberProfileApi } from "../../api";
 import {
-  User,
   Phone,
   Shield,
   TrendingUp,
-  Award,
   Calendar,
   Edit2,
   Save,
   X,
+  Camera,
 } from "lucide-react";
 import { Skeleton } from "../../components/ui/Skeleton";
 
 export default function MemberProfilePage() {
   const { theme } = useTheme();
-  const { member } = useMemberAuth();
+  const { member, refreshMember } = useMemberAuth();
+  const { addToast } = useToast();
   const isDark = theme === "dark";
 
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState(member?.name || "");
+  const [isSaving, setIsSaving] = useState(false);
 
   const { data: trustHistory, isLoading: trustLoading } =
     useTrustScoreHistory();
   const { data: transactionSummary, isLoading: summaryLoading } =
     useMemberTransactionsSummary();
 
-  const handleSaveProfile = () => {
-    // TODO: Call API to update member name
-    console.log("Save profile:", editedName);
+  const handleSaveProfile = async () => {
+    if (!editedName.trim()) {
+      addToast("error", "Name cannot be empty");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const result = await memberProfileApi.update(editedName.trim());
+      addToast("success", result.message);
+      setIsEditing(false);
+
+      // Update localStorage
+      const currentMember = JSON.parse(
+        localStorage.getItem("member_user") || "{}",
+      );
+      currentMember.name = result.name;
+      localStorage.setItem("member_user", JSON.stringify(currentMember));
+
+      // Refresh the context
+      refreshMember();
+    } catch (error: any) {
+      addToast("error", error.message || "Failed to update profile");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditedName(member?.name || "");
     setIsEditing(false);
   };
 
@@ -69,13 +99,25 @@ export default function MemberProfilePage() {
       >
         <div className="flex items-start justify-between mb-6">
           <div className="flex items-center gap-4">
-            <div
-              className={`p-4 rounded-full ${isDark ? "bg-white/10" : "bg-gray-100"}`}
-            >
-              <User
-                className={`w-8 h-8 ${isDark ? "text-white" : "text-gray-700"}`}
-              />
+            {/* Profile Picture */}
+            <div className="relative">
+              <div
+                className={`w-20 h-20 rounded-full flex items-center justify-center text-2xl font-bold ${
+                  isDark
+                    ? "bg-white/10 text-white"
+                    : "bg-gray-200 text-gray-700"
+                }`}
+              >
+                {member?.name?.[0]?.toUpperCase() || "M"}
+              </div>
+              <button
+                className="absolute bottom-0 right-0 p-1 rounded-full bg-white text-black hover:bg-gray-200 transition-colors"
+                title="Change profile picture (coming soon)"
+              >
+                <Camera className="w-4 h-4" />
+              </button>
             </div>
+
             <div>
               {isEditing ? (
                 <div className="flex items-center gap-2">
@@ -88,19 +130,23 @@ export default function MemberProfilePage() {
                         ? "bg-[#1a1a1a] border border-white/10 text-white"
                         : "bg-gray-50 border border-gray-200 text-gray-900"
                     }`}
+                    placeholder="Enter your name"
+                    autoFocus
                   />
                   <button
                     onClick={handleSaveProfile}
-                    className={`p-1 rounded-lg ${isDark ? "hover:bg-white/10" : "hover:bg-gray-100"}`}
+                    disabled={isSaving}
+                    className={`p-1.5 rounded-lg ${
+                      isDark ? "hover:bg-white/10" : "hover:bg-gray-100"
+                    } disabled:opacity-50`}
                   >
                     <Save className="w-4 h-4 text-green-400" />
                   </button>
                   <button
-                    onClick={() => {
-                      setIsEditing(false);
-                      setEditedName(member?.name || "");
-                    }}
-                    className={`p-1 rounded-lg ${isDark ? "hover:bg-white/10" : "hover:bg-gray-100"}`}
+                    onClick={handleCancelEdit}
+                    className={`p-1.5 rounded-lg ${
+                      isDark ? "hover:bg-white/10" : "hover:bg-gray-100"
+                    }`}
                   >
                     <X className="w-4 h-4 text-red-400" />
                   </button>
@@ -114,7 +160,9 @@ export default function MemberProfilePage() {
                   </h2>
                   <button
                     onClick={() => setIsEditing(true)}
-                    className={`p-1 rounded-lg ${isDark ? "hover:bg-white/10" : "hover:bg-gray-100"}`}
+                    className={`p-1 rounded-lg ${
+                      isDark ? "hover:bg-white/10" : "hover:bg-gray-100"
+                    }`}
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
@@ -267,7 +315,7 @@ export default function MemberProfilePage() {
         </div>
       </div>
 
-      {/* Additional Stats from Transaction Summary */}
+      {/* Financial Summary */}
       {transactionSummary && (
         <div
           className={`rounded-xl p-6 ${isDark ? "bg-[#111111] border border-white/10" : "bg-white border border-gray-200 shadow-sm"}`}

@@ -11,4 +11,5 @@ export { memberGroupsApi } from "./memberGroups";
 export { memberSavingsApi } from "./memberSavings";
 export { memberTrustScoreApi } from "./memberTrustScore";
 export { memberTransactionsApi } from "./memberTransactions";
+export { memberProfileApi } from "./memberProfile";
 export * from "./types";

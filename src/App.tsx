@@ -78,19 +78,6 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function MemberPublicRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, loading } = useMemberAuth();
-
-  if (loading) {
-    console.log("Loading ...");
-
-    return <div className="p-8 text-center">Loading...</div>;
-  }
-
-  if (isAuthenticated) return <Navigate to="/member/dashboard" replace />;
-  return <>{children}</>;
-}
-
 function AppRoutes() {
   return (
     <>
