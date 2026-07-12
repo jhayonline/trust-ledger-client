@@ -35,6 +35,18 @@ export const groupsApi = {
     return response.data.map(mapGroup);
   },
 
+  create: async (data: {
+    name: string;
+    code: string;
+    description: string;
+    contribution_amount: number;
+    frequency: string;
+    next_payout_date: string;
+  }): Promise<Group> => {
+    const response = await apiClient.post("/groups", data);
+    return mapGroup(response.data);
+  },
+
   get: async (id: string): Promise<Group> => {
     const response = await apiClient.get<any>(`/groups/${id}`);
     return mapGroup(response.data);
@@ -53,5 +65,24 @@ export const groupsApi = {
       totalAmount: response.data.totalAmount,
       memberCount: response.data.memberCount,
     };
+  },
+
+  // Add delete endpoints
+  deleteGroup: async (groupId: string): Promise<{ success: boolean }> => {
+    const response = await apiClient.delete(`/groups/${groupId}`);
+    return response.data;
+  },
+
+  deleteMember: async (memberId: string): Promise<{ success: boolean }> => {
+    const response = await apiClient.delete(`/members/${memberId}`);
+    return response.data;
+  },
+
+  addMember: async (
+    groupId: string,
+    data: { name: string; phone: string },
+  ): Promise<Member> => {
+    const response = await apiClient.post(`/groups/${groupId}/members`, data);
+    return mapMember(response.data);
   },
 };

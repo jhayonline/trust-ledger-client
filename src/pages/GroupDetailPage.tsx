@@ -20,6 +20,7 @@ import {
   Zap,
   UserPlus,
   CreditCard,
+  Trash2,
   Info,
 } from "lucide-react";
 import {
@@ -30,6 +31,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { groupsApi } from "../api";
 
 type Tab = "members" | "contributions";
 
@@ -41,9 +43,11 @@ export default function GroupDetailPage() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const { data: group, isLoading: groupLoading } = useGroup(id || "");
-  const { data: members, isLoading: membersLoading } = useGroupMembers(
-    id || "",
-  );
+  const {
+    data: members,
+    isLoading: membersLoading,
+    refetch,
+  } = useGroupMembers(id || "");
   const { data: contributions, isLoading: contributionsLoading } =
     useGroupContributions(id || "");
   const { data: transactions } = useGroupTransactions(id || "");
@@ -61,6 +65,7 @@ export default function GroupDetailPage() {
   const [newPhone, setNewPhone] = useState("");
   const [contributionAmount, setContributionAmount] = useState("");
   const [tooltipMemberId, setTooltipMemberId] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
 
   const chartData = useMemo(() => {
     if (!contributions) return [];
@@ -95,27 +100,41 @@ export default function GroupDetailPage() {
     }
   };
 
-  const handleAddMember = () => {
-    if (!newPhone.trim()) return;
-    setAddMemberModalOpen(false);
-    setNewPhone("");
-    addToast("success", `Member with phone ${newPhone} added successfully!`);
-  };
-
-  const handleContribution = () => {
-    if (!selectedMember || !contributionAmount.trim()) return;
-    const amount = parseFloat(contributionAmount);
-    if (isNaN(amount) || amount <= 0) {
-      addToast("error", "Please enter a valid amount.");
+  const handleAddMember = async () => {
+    if (!newPhone.trim() || !newName.trim()) {
+      addToast("error", "Please enter both name and phone");
       return;
     }
-    setContributionModalOpen(false);
-    setContributionAmount("");
-    setSelectedMember(null);
-    addToast(
-      "success",
-      `Contribution of GHS ${amount.toFixed(2)} recorded for ${selectedMember.name}`,
-    );
+
+    try {
+      await groupsApi.addMember(group.id, {
+        name: newName.trim(),
+        phone: newPhone.trim(),
+      });
+      addToast("success", `Member added successfully!`);
+      setAddMemberModalOpen(false);
+      setNewPhone("");
+      setNewName("");
+      refetch();
+    } catch (error: any) {
+      addToast("error", error.message || "Failed to add member");
+    }
+  };
+
+  const handleDeleteMember = async (memberId: string, memberName: string) => {
+    if (
+      !confirm(`Are you sure you want to remove ${memberName} from this group?`)
+    )
+      return;
+
+    try {
+      await groupsApi.deleteMember(memberId);
+      addToast("success", `Removed ${memberName} from group`);
+      // Refresh members list
+      window.location.reload();
+    } catch (error: any) {
+      addToast("error", error.message || "Failed to remove member");
+    }
   };
 
   if (groupLoading || membersLoading) {
@@ -359,7 +378,7 @@ export default function GroupDetailPage() {
                       })}
                     </td>
                     <td className="px-6 py-3 text-center relative">
-                      <divGro
+                      <div
                         className="inline-block cursor-help"
                         onMouseEnter={() => setTooltipMemberId(m.id)}
                         onMouseLeave={() => setTooltipMemberId(null)}
@@ -368,7 +387,7 @@ export default function GroupDetailPage() {
                         <Info
                           className={`w-3 h-3 inline ml-1 ${isDark ? "text-gray-600" : "text-gray-400"}`}
                         />
-                      </divGro>
+                      </div>
                       {tooltipMemberId === m.id && (
                         <div
                           className={`absolute z-50 left-1/2 -translate-x-1/2 mt-2 px-3 py-2 rounded-lg text-xs shadow-xl ${
@@ -423,6 +442,19 @@ export default function GroupDetailPage() {
                       >
                         <CreditCard className="w-3 h-3" />
                         Record
+                      </button>
+                    </td>
+                    <td className="px-6 py-3 text-center">
+                      <button
+                        onClick={() => handleDeleteMember(m.id, m.name)}
+                        className={`p-1 rounded-lg transition-colors ${
+                          isDark
+                            ? "hover:bg-red-500/10 text-gray-400 hover:text-red-400"
+                            : "hover:bg-red-50 text-gray-400 hover:text-red-500"
+                        }`}
+                        title="Remove member"
+                      >
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </td>
                   </tr>
@@ -664,6 +696,24 @@ export default function GroupDetailPage() {
         title="Add Member"
       >
         <div className="space-y-4">
+          <div>
+            <label
+              className={`block text-sm font-medium mb-1.5 ${isDark ? "text-gray-300" : "text-gray-700"}`}
+            >
+              Member Name
+            </label>
+            <input
+              type="text"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="e.g., Ama Mensah"
+              className={`w-full px-4 py-2.5 rounded-lg text-sm outline-none ${
+                isDark
+                  ? "bg-[#1a1a1a] border border-white/10 text-white placeholder-gray-600 focus:border-white/30"
+                  : "bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-gray-300"
+              }`}
+            />
+          </div>
           <div>
             <label
               className={`block text-sm font-medium mb-1.5 ${isDark ? "text-gray-300" : "text-gray-700"}`}
