@@ -366,16 +366,6 @@ export default function LandingPage() {
             >
               Login
             </Link>
-            <Link
-              to="/member/login"
-              className={`px-6 py-3 rounded-lg border font-medium transition-colors ${
-                isDark
-                  ? "border-white/20 text-white hover:bg-white/10"
-                  : "border-gray-300 text-gray-700 hover:bg-gray-100"
-              }`}
-            >
-              Member Login
-            </Link>
           </div>
         </div>
       </section>
