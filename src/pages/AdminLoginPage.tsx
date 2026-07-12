@@ -85,7 +85,7 @@ export default function LoginPage() {
           <h1
             className={`text-2xl font-bold tracking-tight ${isDark ? "text-white" : "text-gray-900"}`}
           >
-            MOOLRE
+            TrustLedger
           </h1>
         </div>
 
@@ -112,7 +112,7 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@moolre.com"
+              placeholder="admin@trustledger.com"
               className={`w-full px-4 py-2.5 rounded-lg text-sm transition-colors ${
                 isDark
                   ? "bg-[#1a1a1a] border border-white/10 text-white placeholder-gray-600 focus:border-white/30 focus:ring-1 focus:ring-white/20"
@@ -132,7 +132,7 @@ export default function LoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="password123"
+              placeholder="admin123"
               className={`w-full px-4 py-2.5 rounded-lg text-sm transition-colors ${
                 isDark
                   ? "bg-[#1a1a1a] border border-white/10 text-white placeholder-gray-600 focus:border-white/30 focus:ring-1 focus:ring-white/20"
@@ -160,7 +160,7 @@ export default function LoginPage() {
         <p
           className={`text-center text-xs mt-6 ${isDark ? "text-gray-600" : "text-gray-400"}`}
         >
-          Demo: admin@moolre.com / password123
+          Demo: admin@trustledger.com / admin123
         </p>
       </div>
     </div>

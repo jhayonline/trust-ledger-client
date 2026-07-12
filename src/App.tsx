@@ -13,12 +13,13 @@ import { SidebarProvider } from "./context/SidebarContext";
 import { ToastProvider } from "./context/ToastContext";
 import ToastContainer from "./components/ui/ToastContainer";
 import AppLayout from "./components/layout/AppLayout";
-import LoginPage from "./pages/LoginPage";
+import AdminLoginPage from "./pages/AdminLoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import GroupsPage from "./pages/GroupsPage";
 import GroupDetailPage from "./pages/GroupDetailPage";
 import TransactionsPage from "./pages/TransactionsPage";
 import SettingsPage from "./pages/SettingsPage";
+import LandingPage from "./pages/LandingPage";
 import MemberLayout from "./pages/member/MemberLayout";
 import MemberLoginPage from "./pages/member/MemberLoginPage";
 import MemberDashboardPage from "./pages/member/MemberDashboardPage";
@@ -38,6 +39,7 @@ const queryClient = new QueryClient({
 });
 
 const PAGE_TITLES: Record<string, string> = {
+  "/": "Welcome",
   "/dashboard": "Dashboard",
   "/groups": "Groups",
   "/transactions": "Transactions",
@@ -52,27 +54,27 @@ function PageTitleUpdater() {
   const location = useLocation();
   useEffect(() => {
     const base = "TrustLedger";
-    const page = PAGE_TITLES[location.pathname] || "Member Portal";
+    const page = PAGE_TITLES[location.pathname] || "TrustLedger";
     document.title = `${base} - ${page}`;
   }, [location.pathname]);
   return null;
 }
 
 // Admin route protection
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function AdminProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/admin/login" replace />;
   return <>{children}</>;
 }
 
 // Member route protection
 function MemberProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useMemberAuth();
-  if (!isAuthenticated) return <Navigate to="/member/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
 
-function PublicRoute({ children }: { children: React.ReactNode }) {
+function AdminPublicRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
@@ -83,27 +85,30 @@ function AppRoutes() {
     <>
       <PageTitleUpdater />
       <Routes>
-        <Route
-          path="/member/test"
-          element={<div style={{ padding: 20 }}>Test route works!</div>}
-        />
+        {/* Landing Page - Public */}
+        <Route path="/" element={<LandingPage />} />
 
-        {/* Admin Routes */}
+        {/* Member Login - Public */}
+        <Route path="/login" element={<MemberLoginPage />} />
+
+        {/* Admin Login - Public */}
         <Route
-          path="/login"
+          path="/admin/login"
           element={
-            <PublicRoute>
-              <LoginPage />
-            </PublicRoute>
+            <AdminPublicRoute>
+              <AdminLoginPage />
+            </AdminPublicRoute>
           }
         />
+
+        {/* Admin Routes - Protected */}
         <Route
           element={
-            <ProtectedRoute>
+            <AdminProtectedRoute>
               <SidebarProvider>
                 <AppLayout />
               </SidebarProvider>
-            </ProtectedRoute>
+            </AdminProtectedRoute>
           }
         >
           <Route path="/dashboard" element={<DashboardPage />} />
@@ -113,8 +118,7 @@ function AppRoutes() {
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
 
-        {/* Member Routes */}
-        <Route path="/member/login" element={<MemberLoginPage />} />
+        {/* Member Routes - Protected */}
         <Route
           element={
             <MemberProtectedRoute>
@@ -132,9 +136,8 @@ function AppRoutes() {
           <Route path="/member/profile" element={<MemberProfilePage />} />
         </Route>
 
-        {/* Default redirect */}
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        {/* 404 - Redirect to landing page */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
   );
